@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>سلم الحروف</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--au:#b8901f;--ink:#3d3110}
+body{margin:0;background:#fff;color:var(--ink);font:500 18px Tajawal,system-ui,sans-serif;text-align:center;padding:14px}
+h1{color:var(--au);font-weight:800;margin:6px}
+main{max-width:460px;margin:auto}main.wide{max-width:none}
+input,button{font:inherit;width:100%;box-sizing:border-box;padding:12px;margin:5px 0;border:2px solid var(--au);border-radius:12px;background:#fff;color:var(--ink);text-align:center}
+button{background:var(--au);color:#fff;font-weight:800}
+.row{display:flex;gap:6px;justify-content:center;margin:6px}
+.row b{width:50px;height:50px;line-height:50px;border:2px solid var(--au);border-radius:8px;font-size:26px}
+.row b.g,.row b.o,.row b.x{color:#fff;border-color:transparent}.g{background:#15803d}.o{background:#e8780c}.x{background:#8a8a8a}
+.card{border:2px solid var(--au);border-radius:14px;padding:8px;margin:6px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.time{font-size:40px;font-weight:800;color:var(--au)}
+</style></head><body><h1>سلم الحروف</h1><main id="m"></main>
+<script>
+const $=i=>document.getElementById(i), DUR=90000;
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let DB=new URLSearchParams(location.search).get('db')||store.get('db')||'';
+const me=store.get('id')||'p'+Math.random().toString(36).slice(2,10); store.set('id',me);
+let role='', name='', room='', D={}, off=0, busy=false;
+const norm=s=>s.replace(/[\u064B-\u0652\u0640\s]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+async function api(path,method='GET',body){
+  const r=await fetch(`${DB}/salam${path}.json`,{method,body:body===undefined?undefined:JSON.stringify(body)});
+  if(!r.ok) throw 0; return r.json();
+}
+const now=()=>Date.now()+off;
+const left=r=>r.start?Math.max(0,r.start+DUR-now()):DUR;
+const clock=r=>!r.start?'بانتظار البدء':left(r)?Math.ceil(left(r)/1000):'انتهت الغرفة';
+const guesses=(rid,pid)=>Object.values(D.p?.[rid]?.[pid]?.g||{});
+function marks(g,w){
+  const res=['x','x','x','x'], rest=[...w], a=[...g];
+  a.forEach((c,i)=>{if(c===rest[i]){res[i]='g';rest[i]=null}});
+  a.forEach((c,i)=>{const j=rest.indexOf(c);if(res[i]!=='g'&&j>-1){res[i]='o';rest[j]=null}});
+  return res;
+}
+const row=(g,m=[])=>'<div class="row">'+[0,1,2,3].map(i=>`<b class="${m[i]||''}">${esc([...g][i]||'')}</b>`).join('')+'</div>';
+function scores(){
+  const s={};
+  for(const [rid,ps] of Object.entries(D.p||{})){
+    const r=D.rooms?.[rid]; if(!r) continue;
+    for(const [pid,p] of Object.entries(ps)){
+      s[pid]||={n:p.n,v:0};
+      const g=guesses(rid,pid), i=g.findIndex(x=>x.w===r.word);
+      if(i>-1) s[pid].v+=(6-i)*100+Math.max(0,Math.round((r.start+DUR-g[i].t)/1000));
+    }
+  }
+  return Object.values(s).sort((a,b)=>b.v-a.v);
+}
+const board=()=>'<div class="card"><strong>النقاط</strong>'+scores().map((x,i)=>`<div>${i+1}. ${esc(x.n)}: ${x.v}</div>`).join('')+'</div>';
+
+function login(){
+  $('m').innerHTML=(DB?'':'<input id="db" dir="ltr" placeholder="رابط قاعدة البيانات (للمشرف أول مرة)">')+'<input id="u" maxlength="20" placeholder="اسمك أو رمز الدخول"><button id="go">دخول</button><p id="err"></p>';
+  $('go').onclick=async()=>{
+    const u=$('u').value.trim().replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632);
+    if($('db')) DB=$('db').value.trim().replace(/\/+$/,'');
+    if(!u||!DB) return $('err').textContent='أكمل البيانات';
+    try{const t=await api('/clock/'+me,'PUT',{'.sv':'timestamp'});off=t-Date.now()}
+    catch(e){if($('db'))DB='';return $('err').textContent='تعذر الاتصال بقاعدة البيانات'}
+    store.set('db',DB);
+    if(u==='1001') admin(); else if(u==='0000'){role='screen';$('m').className='wide';$('m').innerHTML='<div id="out"></div>'}
+    else {name=u;lobby()}
+    loop();
+  };
+}
+function admin(){
+  role='admin';
+  $('m').innerHTML='<button id="share">انسخ رابط اللعبة</button><div class="card"><input id="rn" placeholder="اسم الغرفة"><input id="rw" type="password" autocomplete="off" placeholder="الأحرف الأربعة بالترتيب"><button id="add">أنشئ غرفة</button></div><p id="err"></p><div id="out"></div>';
+  const link=location.origin+location.pathname+'?db='+encodeURIComponent(DB);
+  $('share').onclick=()=>navigator.clipboard.writeText(link).then(()=>$('err').textContent='تم النسخ',()=>$('err').textContent=link);
+  $('add').onclick=async()=>{
+    const w=norm($('rw').value), n=$('rn').value.trim();
+    if(!n||[...w].length!==4) return $('err').textContent='اكتب اسم الغرفة وأربعة أحرف';
+    const id='r'+Date.now();
+    try{await api('/rooms/'+id,'PUT',{name:n,word:w});await api('/cur','PUT',id);$('rn').value=$('rw').value='';$('err').textContent='';poll()}
+    catch(e){$('err').textContent='حاول مرة أخرى'}
+  };
+  $('out').onclick=async e=>{
+    const {show,start}=e.target.dataset;
+    try{
+      if(show) await api('/cur','PUT',show);
+      if(start){await api('/rooms/'+start+'/start','PUT',{'.sv':'timestamp'});await api('/cur','PUT',start)}
+      poll();
+    }catch(x){$('err').textContent='حاول مرة أخرى'}
+  };
+}
+function lobby(){
+  role='player';
+  $('m').innerHTML=`<p>أهلًا ${esc(name)}</p><button id="enter">ادخل الغرفة</button><p id="err"></p>`;
+  $('enter').onclick=async()=>{
+    await poll(); const id=D.cur, r=D.rooms?.[id];
+    if(!r||(r.start&&!left(r))) return $('err').textContent='لا توجد غرفة مفتوحة الآن';
+    try{await api(`/p/${id}/${me}/n`,'PUT',name)}catch(e){return $('err').textContent='حاول مرة أخرى'}
+    room=id; play();
+  };
+}
+function play(){
+  $('m').innerHTML=`<p>${esc(D.rooms[room].name)} · ${esc(name)}</p><div class="time" id="time"></div><div id="out"></div><input id="gs" maxlength="12" autocomplete="off" placeholder="اكتب أربعة أحرف"><button id="send">أرسل</button><button id="back">غرفة أخرى</button><p id="err"></p>`;
+  $('back').onclick=()=>{room='';lobby()};
+  $('send').onclick=async()=>{
+    if(busy) return;
+    const r=D.rooms[room], g=norm($('gs').value), l=guesses(room,me);
+    if(!r.start||!left(r)) return $('err').textContent=r.start?'انتهى الوقت':'انتظر بدء المشرف';
+    if(l.length>=6||l.some(x=>x.w===r.word)) return;
+    if([...g].length!==4) return $('err').textContent='أربعة أحرف بالضبط';
+    busy=true;
+    try{await api(`/p/${room}/${me}/g/${l.length}`,'PUT',{w:g,t:{'.sv':'timestamp'}});$('gs').value='';$('err').textContent='';await poll()}
+    catch(e){$('err').textContent='لم ترسل، حاول ثانية'}
+    busy=false;
+  };
+  draw();
+}
+function draw(){
+  const out=$('out'); if(!out) return;
+  const rooms=D.rooms||{};
+  if(role==='player'){
+    const r=rooms[room]; if(!r) return;
+    const l=guesses(room,me); $('time').textContent=clock(r);
+    out.innerHTML=(l.some(x=>x.w===r.word)?'<h2>أحسنت!</h2>':'')+[0,1,2,3,4,5].map(i=>l[i]?row(l[i].w,marks(l[i].w,r.word)):row('')).join('');
+  }
+  if(role==='screen'){
+    const r=rooms[D.cur];
+    if(!r){out.innerHTML='<h2>بانتظار المشرف</h2>';return}
+    out.innerHTML=`<h2>${esc(r.name)}</h2><div class="time">${clock(r)}</div><div class="grid">`+Object.entries(D.p?.[D.cur]||{}).map(([pid,p])=>`<div class="card"><strong>${esc(p.n)}</strong>`+guesses(D.cur,pid).map(x=>x.w===r.word?'<h2>أحسنت!</h2>':row(x.w)).join('')+'</div>').join('')+'</div>';
+  }
+  if(role==='admin'){
+    out.innerHTML=Object.entries(rooms).reverse().map(([id,r])=>`<div class="card"><strong>${esc(r.name)}</strong> (${esc(r.word)}) ${id===D.cur?'⭐ الحالية':''}<div>${clock(r)}</div>`+Object.entries(D.p?.[id]||{}).map(([pid,p])=>{const g=guesses(id,pid);return `<div>${esc(p.n)}: ${g.length} محاولة ${g.some(x=>x.w===r.word)?'✅':''}</div>`}).join('')+(id!==D.cur?`<button data-show="${id}">اجعلها الحالية</button>`:'')+(r.start?'':`<button data-start="${id}">ابدأ</button>`)+'</div>').join('')+board();
+  }
+}
+async function poll(){try{D=await api('')||{};draw()}catch(e){}}
+async function loop(){await poll();setTimeout(loop,1200)}
+login();
+</script></body></html>
