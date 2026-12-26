@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>سلم الحروف</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--au:#b8901f;--ink:#3d3110}
+body{margin:0;background:#fff;color:var(--ink);font:500 18px Tajawal,system-ui,sans-serif;text-align:center;padding:14px}
+h1{color:var(--au);font-weight:800;margin:6px}
+main{max-width:460px;margin:auto}main.wide{max-width:none}
+input,button{font:inherit;width:100%;box-sizing:border-box;padding:12px;margin:5px 0;border:2px solid var(--au);border-radius:12px;background:#fff;color:var(--ink);text-align:center}
+button{background:var(--au);color:#fff;font-weight:800}
+.row{display:flex;gap:6px;justify-content:center;margin:6px}
+.row b{width:50px;height:50px;line-height:50px;border:2px solid var(--au);border-radius:8px;font-size:26px}
+.row b.g,.row b.o,.row b.x{color:#fff;border-color:transparent}.g{background:#15803d}.o{background:#e8780c}.x{background:#8a8a8a}
+.card{border:2px solid var(--au);border-radius:14px;padding:8px;margin:6px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.time{font-size:40px;font-weight:800;color:var(--au)}
+.row b{border:3px double var(--au);border-radius:12px;background:linear-gradient(145deg,#fff,#fbf1d3);box-shadow:0 0 0 2px #fff,0 0 0 3px #e5cd80,0 4px 9px #b8901f55}
+.row{gap:10px;margin:10px}.row b.g{background:#15803d}.row b.o{background:#e8780c}.row b.x{background:#8a8a8a}
+textarea{font:inherit;width:100%;box-sizing:border-box;border:2px solid var(--au);border-radius:12px;padding:10px;text-align:center}
+.wide .grid{grid-template-columns:repeat(3,minmax(0,1fr))}.wide .row{gap:.7vw}.wide .row b{width:min(50px,4.8vw);height:min(50px,4.8vw);line-height:min(50px,4.8vw);font-size:min(26px,2.6vw)}
+</style></head><body><svg width="130" height="96" viewBox="0 0 130 96" aria-hidden="true" style="display:block;margin:auto">
+<g fill="#fbf1d3" stroke="#b8901f" stroke-width="3"><rect x="94" y="66" width="26" height="26" rx="6"/><rect x="66" y="48" width="26" height="44" rx="6"/><rect x="38" y="30" width="26" height="62" rx="6"/><rect x="10" y="12" width="26" height="80" rx="6" fill="#b8901f"/></g>
+<g font-family="Tajawal,sans-serif" font-size="17" font-weight="800" text-anchor="middle" fill="#8a6a10"><text x="107" y="85">س</text><text x="79" y="67">ل</text><text x="51" y="49">م</text><text x="23" y="32" fill="#fff">★</text></g></svg>
+<h1>سلم الحروف</h1><main id="m"></main>
+<script>
+const $=i=>document.getElementById(i), DUR=90000;
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let DB=new URLSearchParams(location.search).get('db')||store.get('db')||'';
+const me=store.get('id')||'p'+Math.random().toString(36).slice(2,10); store.set('id',me);
+let role='', name='', room='', D={}, off=0, busy=false;
+const norm=s=>s.replace(/[\u064B-\u0652\u0640\s]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+async function api(path,method='GET',body){
+  const r=await fetch(`${DB}/salam${path}.json`,{method,body:body===undefined?undefined:JSON.stringify(body)});
+  if(!r.ok) throw 0; return r.json();
+}
+const now=()=>Date.now()+off;
+const rnd=r=>r.start?Math.max(0,Math.floor((now()-r.start)/DUR)):0;
+const over=r=>r.start&&rnd(r)>=10;
+const secs=r=>Math.ceil((r.start+(rnd(r)+1)*DUR-now())/1000);
+const clock=r=>!r.start?'بانتظار البدء':over(r)?'انتهت الغرفة':`الجولة ${rnd(r)+1} من 10 · ${secs(r)}`;
+const guesses=(rid,pid,k)=>Object.values(D.p?.[rid]?.[pid]?.q?.[k]||{}).filter(Boolean);
+const word=r=>r.words[Math.min(rnd(r),9)];
+const solved=(l,w)=>l.some(x=>x.w===w);
+function marks(g,w){
+  const res=['x','x','x','x'], rest=[...w], a=[...g];
+  a.forEach((c,i)=>{if(c===rest[i]){res[i]='g';rest[i]=null}});
+  a.forEach((c,i)=>{const j=rest.indexOf(c);if(res[i]!=='g'&&j>-1){res[i]='o';rest[j]=null}});
+  return res;
+}
+const row=(g,m=[])=>'<div class="row">'+[0,1,2,3].map(i=>`<b class="${m[i]||''}">${esc([...g][i]||'')}</b>`).join('')+'</div>';
+function scores(){
+  const s={};
+  for(const [rid,ps] of Object.entries(D.p||{})){
+    const r=D.rooms?.[rid]; if(!r?.words) continue;
+    for(const [pid,p] of Object.entries(ps)){
+      s[pid]||={n:p.n,v:0};
+      r.words.forEach((w,k)=>{if(guesses(rid,pid,k).some(x=>x.w===w&&x.t<r.start+(k+1)*DUR)) s[pid].v+=5});
+    }
+  }
+  return Object.values(s).sort((a,b)=>b.v-a.v);
+}
+const board=()=>'<div class="card"><strong>النقاط</strong>'+scores().map((x,i)=>`<div>${i+1}. ${esc(x.n)}: ${x.v}</div>`).join('')+'</div>';
+
+function login(){
+  $('m').innerHTML=(DB?'':'<input id="db" dir="ltr" placeholder="رابط قاعدة البيانات (للمشرف أول مرة)">')+'<input id="u" maxlength="20" placeholder="اكتب اسمك الكريم"><button id="go">دخول</button><p id="err"></p>';
+  $('go').onclick=async()=>{
+    const u=$('u').value.trim().replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632);
+    if($('db')) DB=$('db').value.trim().replace(/\/+$/,'');
+    if(!u||!DB) return $('err').textContent='أكمل البيانات';
+    try{const t=await api('/clock/'+me,'PUT',{'.sv':'timestamp'});off=t-Date.now()}
+    catch(e){if($('db'))DB='';return $('err').textContent='تعذر الاتصال بقاعدة البيانات'}
+    store.set('db',DB);
+    if(u==='1001') admin(); else if(u==='0000'){role='screen';$('m').className='wide';$('m').innerHTML='<div id="out"></div>'}
+    else {name=u;lobby()}
+    loop();
+  };
+}
+function admin(){
+  role='admin';
+  $('m').innerHTML='<button id="share">انسخ رابط اللعبة</button><div class="card"><input id="rn" placeholder="اسم الغرفة"><textarea id="rw" rows="10" autocomplete="off" placeholder="عشر كلمات، كل كلمة من ٤ أحرف في سطر"></textarea><button id="add">أنشئ غرفة</button></div><p id="err"></p><div id="out"></div>';
+  const link=location.origin+location.pathname+'?db='+encodeURIComponent(DB);
+  $('share').onclick=()=>navigator.clipboard.writeText(link).then(()=>$('err').textContent='تم النسخ',()=>$('err').textContent=link);
+  $('add').onclick=async()=>{
+    const w=$('rw').value.split('\n').map(norm).filter(Boolean), n=$('rn').value.trim();
+    if(!n||w.length!==10||w.some(x=>[...x].length!==4)) return $('err').textContent='اكتب اسم الغرفة وعشر كلمات، كل كلمة ٤ أحرف';
+    const id='r'+Date.now();
+    try{await api('/rooms/'+id,'PUT',{name:n,words:w});await api('/cur','PUT',id);$('rn').value=$('rw').value='';$('err').textContent='';poll()}
+    catch(e){$('err').textContent='حاول مرة أخرى'}
+  };
+  $('out').onclick=async e=>{
+    const {show,start}=e.target.dataset;
+    try{
+      if(show) await api('/cur','PUT',show);
+      if(start){await api('/rooms/'+start+'/start','PUT',{'.sv':'timestamp'});await api('/cur','PUT',start)}
+      poll();
+    }catch(x){$('err').textContent='حاول مرة أخرى'}
+  };
+}
+function lobby(){
+  role='player';
+  $('m').innerHTML=`<p>أهلًا ${esc(name)}</p><button id="enter">ادخل الغرفة</button><p id="err"></p>`;
+  $('enter').onclick=async()=>{
+    await poll(); const id=D.cur, r=D.rooms?.[id];
+    if(!r?.words||over(r)) return $('err').textContent='لا توجد غرفة مفتوحة الآن';
+    try{await api(`/p/${id}/${me}/n`,'PUT',name)}catch(e){return $('err').textContent='حاول مرة أخرى'}
+    room=id; play();
+  };
+}
+function play(){
+  $('m').innerHTML=`<p>${esc(D.rooms[room].name)} · ${esc(name)}</p><div class="time" id="time"></div><div id="out"></div><input id="gs" maxlength="12" autocomplete="off" placeholder="اكتب أربعة أحرف"><button id="send">أرسل</button><button id="back">غرفة أخرى</button><p id="err"></p>`;
+  $('back').onclick=()=>{room='';lobby()};
+  $('send').onclick=async()=>{
+    if(busy) return;
+    const r=D.rooms[room], g=norm($('gs').value);
+    if(!r.start||over(r)) return $('err').textContent=r.start?'انتهت الغرفة':'انتظر بدء المشرف';
+    const k=rnd(r), l=guesses(room,me,k);
+    if(l.length>=6||solved(l,r.words[k])) return;
+    if([...g].length!==4) return $('err').textContent='أربعة أحرف بالضبط';
+    busy=true;
+    try{await api(`/p/${room}/${me}/q/${k}/${l.length}`,'PUT',{w:g,t:{'.sv':'timestamp'}});$('gs').value='';$('err').textContent='';await poll()}
+    catch(e){$('err').textContent='لم ترسل، حاول ثانية'}
+    busy=false;
+  };
+  draw();
+}
+function draw(){
+  const out=$('out'); if(!out) return;
+  const rooms=Object.fromEntries(Object.entries(D.rooms||{}).filter(([,r])=>r.words));
+  if(role==='player'){
+    const r=rooms[room]; if(!r) return;
+    const k=Math.min(rnd(r),9), w=r.words[k], l=guesses(room,me,k), done=solved(l,w);
+    $('time').textContent=clock(r);
+    $('gs').disabled=$('send').disabled=done||l.length>=6||!r.start||over(r);
+    out.innerHTML=(done?'<h2>أحسنت!</h2>':'')+[0,1,2,3,4,5].map(i=>l[i]?row(l[i].w,marks(l[i].w,w)):row('')).join('')+(over(r)?board():'');
+  }
+  if(role==='screen'){
+    const r=rooms[D.cur];
+    if(!r){out.innerHTML='<h2>بانتظار المشرف</h2>';return}
+    const k=Math.min(rnd(r),9), w=r.words[k];
+    out.innerHTML=`<h2>${esc(r.name)}</h2><div class="time">${clock(r)}</div><div class="grid">`+Object.entries(D.p?.[D.cur]||{}).map(([pid,p])=>`<div class="card"><strong>${esc(p.n)}</strong>`+guesses(D.cur,pid,k).map(x=>x.w===w?'<h2>أحسنت!</h2>':row(x.w)).join('')+'</div>').join('')+'</div>'+(over(r)?board():'');
+  }
+  if(role==='admin'){
+    out.innerHTML=Object.entries(rooms).reverse().map(([id,r])=>{const k=Math.min(rnd(r),9),w=r.words[k];return `<div class="card"><strong>${esc(r.name)}</strong> ${id===D.cur?'⭐ الحالية':''}<div>${clock(r)}</div><div>الكلمة: ${esc(w)}</div>`+Object.entries(D.p?.[id]||{}).map(([pid,p])=>{const g=guesses(id,pid,k);return `<div>${esc(p.n)}: ${g.length} محاولة ${solved(g,w)?'✅':''}</div>`}).join('')+(id!==D.cur?`<button data-show="${id}">اجعلها الحالية</button>`:'')+(r.start?'':`<button data-start="${id}">ابدأ</button>`)+'</div>'}).join('')+board();
+  }
+}
+async function poll(){try{D=await api('')||{};draw()}catch(e){}}
+async function loop(){await poll();setTimeout(loop,1200)}
+login();
+</script></body></html>
