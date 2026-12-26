@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>كلمة الفريق</title>
+<style>
+:root{--bg:#eef4f3;--fg:#12302e;--c:#fff;--a:#0f766e}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1c1b;--fg:#e8f3f1;--c:#19302e;--a:#2dd4bf}}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px system-ui,sans-serif;padding:16px;max-width:440px;margin-inline:auto;text-align:center}
+input,button{font:inherit;width:100%;box-sizing:border-box;padding:13px;margin:6px 0;border-radius:10px;border:2px solid var(--a);background:var(--c);color:var(--fg);text-align:center}
+button{background:var(--a);color:var(--bg);font-weight:700}
+.row{display:grid;grid-template-columns:repeat(4,58px);gap:8px;justify-content:center;margin:8px}
+.row b{height:58px;line-height:58px;border-radius:8px;font-size:28px;color:#fff}
+.g{background:#15803d}.o{background:#ea7a0c}.x{background:#7b8280}
+#time{font-size:42px;font-weight:800}
+.card{background:var(--c);border-radius:10px;padding:10px;margin:8px 0}
+</style></head><body><h1>كلمة الفريق</h1><main id="m"></main>
+<script>
+const $=i=>document.getElementById(i), q=new URLSearchParams(location.search), DUR=90000;
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let DB=q.get('db')||store.get('db')||'', room=q.get('r'), host=false, team='', name='', off=0, data=null;
+const me=store.get('id')||Math.random().toString(36).slice(2,10); store.set('id',me);
+const norm=s=>s.replace(/[\u064B-\u0652\u0640\s]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+async function api(path,method='GET',body){
+  const r=await fetch(`${DB}/rooms/${room}${path}.json`,{method,body:body===undefined?undefined:JSON.stringify(body)});
+  if(!r.ok) throw 0; return r.json();
+}
+const now=()=>Date.now()+off;
+async function sync(){const t=await api('/clock/'+me,'PUT',{'.sv':'timestamp'});off=t-Date.now()}
+function marks(g,w){
+  const res=['x','x','x','x'], left=[...w];
+  [...g].forEach((c,i)=>{if(c===w[i]){res[i]='g';left[i]=null}});
+  [...g].forEach((c,i)=>{const j=left.indexOf(c);if(res[i]!=='g'&&j>-1){res[i]='o';left[j]=null}});
+  return res;
+}
+const rowHTML=(g,m,hide)=>'<div class="row">'+[...g].map((c,i)=>`<b class="${m[i]}">${hide?'':esc(c)}</b>`).join('')+'</div>';
+
+function home(){
+  $('m').innerHTML=(room?`<input id="n" placeholder="اسمك"><input id="t" placeholder="اسم فريقك"><button id="join">ادخل الغرفة</button>`
+  :`<p>المشرف: الصق رابط قاعدة البيانات ثم أنشئ الغرفة</p><input id="d" dir="ltr" placeholder="https://....firebaseio.com" value="${esc(DB)}"><button id="make">أنشئ غرفة</button>`)+'<p id="err"></p>';
+  if(room) $('join').onclick=async()=>{
+    name=$('n').value.trim(); team=$('t').value.trim().replace(/[.#$\[\]\/]/g,'');
+    if(!name||!team) return $('err').textContent='اكتب اسمك واسم فريقك';
+    try{ if(!await api('/created')) return $('err').textContent='الغرفة غير موجودة';
+      await api('/players/'+me,'PUT',{n:name,team}); await sync(); play();
+    }catch(e){$('err').textContent='تعذر الاتصال'}
+  };
+  else $('make').onclick=async()=>{
+    DB=$('d').value.trim().replace(/\/+$/,''); room=String(Math.floor(1000+Math.random()*9000));
+    try{await api('/created','PUT',true); await sync(); store.set('db',DB); host=true; play();}
+    catch(e){room=null;$('err').textContent='تعذر الاتصال، تأكد من الرابط والقواعد'}
+  };
+}
+function play(){
+  const link=location.origin+location.pathname+'?r='+room+'&db='+encodeURIComponent(DB);
+  $('m').innerHTML=`<p>الغرفة ${room}${host?'':' · فريق '+esc(team)}</p><div id="time"></div>`+
+  (host?`<button id="share">انسخ رابط الدعوة</button><input id="w" placeholder="الكلمة السرية (٤ أحرف)" autocomplete="off" type="password"><button id="start">ابدأ الجولة</button>`
+  :`<input id="gs" placeholder="اكتب كلمة من ٤ أحرف" autocomplete="off"><button id="send">أرسل</button>`)+'<p id="err"></p><div id="out"></div>';
+  if(host){
+    $('share').onclick=()=>navigator.clipboard.writeText(link).then(()=>$('err').textContent='تم النسخ',()=>$('err').textContent=link);
+    $('start').onclick=async()=>{
+      const w=norm($('w').value); if([...w].length!==4) return $('err').textContent='الكلمة يجب أن تكون ٤ أحرف';
+      try{await api('','PATCH',{word:w,start:{'.sv':'timestamp'},guesses:null});$('w').value='';$('err').textContent=''}catch(e){$('err').textContent='لم تبدأ، حاول ثانية'}
+    };
+  } else $('send').onclick=async()=>{
+    const g=norm($('gs').value);
+    if(!data?.start||now()>data.start+DUR) return $('err').textContent='لا توجد جولة الآن';
+    if([...g].length!==4) return $('err').textContent='٤ أحرف بالضبط';
+    try{await api('/guesses/'+encodeURIComponent(team),'POST',{w:g,n:name,t:{'.sv':'timestamp'}});$('gs').value='';$('err').textContent='';poll()}
+    catch(e){$('err').textContent='لم تُرسل، حاول ثانية'}
+  };
+  loop();
+}
+async function poll(){try{data=await api('');draw()}catch(e){}}
+async function loop(){await poll();setTimeout(loop,1200)}
+function draw(){
+  if(!data) return;
+  const s=data.start, left=s?Math.max(0,s+DUR-now()):DUR, over=s&&!left;
+  $('time').textContent=s?(over?'انتهى الوقت':Math.ceil(left/1000)):'بانتظار البدء';
+  const list=t=>Object.values(data.guesses?.[t]||{}).filter(x=>x.t<=s+DUR);
+  let h='';
+  if(host){
+    const teams={}; Object.values(data.players||{}).forEach(p=>(teams[p.team]||=[]).push(p.n));
+    const res=Object.keys(teams).map(t=>{const l=s?list(t):[],i=l.findIndex(x=>x.w===data.word);return{t,l,i,at:i>-1?l[i].t-s:1e9}}).sort((a,b)=>a.at-b.at);
+    h=res.map(r=>`<div class="card"><strong>${esc(r.t)}</strong><br>${esc(teams[r.t].join('، '))}<br>${r.i>-1?`أصابوا في ${Math.round(r.at/1000)} ثانية، بعد ${r.i+1} محاولة`:r.l.length+' محاولة'}${r.l.length?rowHTML(r.l.at(-1).w,marks(r.l.at(-1).w,data.word),!over):''}</div>`).join('')||'<p>لم يدخل أحد بعد</p>';
+  } else if(s){
+    const l=list(team);
+    h=(l.some(x=>x.w===data.word)?'<h2>أحسنتم! وجد فريقك الكلمة</h2>':'')+l.slice().reverse().map(x=>rowHTML(x.w,marks(x.w,data.word))+`<small>${esc(x.n)}</small>`).join('');
+  }
+  if(over) h=`<h2>الكلمة: ${esc(data.word)}</h2>`+h;
+  $('out').innerHTML=h;
+}
+home();
+</script></body></html>
