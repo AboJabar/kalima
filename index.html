@@ -38,6 +38,12 @@ const $=i=>document.getElementById(i), DUR=90000;
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const DB='https://tahadiy-alabjadiya-default-rtdb.firebaseio.com';
 const BANK='اخت اذن اسد اكل امل امن انف اهل اية باب بحر برج برق بصل بطة بطن بعث بنت بيت تاج تقي تلة تمر تيس تين ثلج ثمر ثوب ثوم جار جبل جسر جسم جلد جمل جوز حبل حجر حرف حشر حصن حقل حلم حمد حمل حوت خال خان خبر خبز خير خيط دار درس درع دلو دهر ديك دين ذئب ذكر ذهب راس رجل رزق رسل رسم رعد ركض ركن رمح رمل روح ريح زهد زهر سار سبح سجن سطر سمن سهل سهم سور سوق سيف شال شجر شرب شعر شكر شمس شهر صام صبح صبر صحن صخر صدر صدق صفر صقر صوف صوم ضبع ضيف طار طبق طين ظهر عاد عام عدد عدل عرش عسل عصر عقل علم عمة عمل عنب عين غار غيم فجر فرح فرض فرن فضة فهد فوز فيل قال قام قبر قدر قدم قرد قرش قصة قصر قطن قفز قلب قلم قمة قمح قمر قوس كاس كبش كتب كتف كرم كهف كوخ لبن لعب لغز لوز ليل ماء مرج مشي مطر ملح ملك مهد موز نام نثر نجم نحل نحو نسر نصر نمر نمل نهر نور هدي وجه وحي ورع ورق وقت ولد يوم'.split(' ');
+const AR=['الأولى','الثانية','الثالثة','الرابعة','الخامسة','السادسة','السابعة','الثامنة','التاسعة','العاشرة'];
+const pick=()=>{const b=[...BANK];return Array.from({length:10},()=>b.splice(Math.floor(Math.random()*b.length),1)[0])};
+const me=store.get('id')||'p'+Math.random().toString(36).slice(2,10); store.set('id',me);
+let role='', name='', room='', D={}, off=0, busy=false;
+const norm=s=>s.replace(/[\u064B-\u0652\u0640\s]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 async function api(path,method='GET',body){
   const r=await fetch(`${DB}/salam${path}.json`,{method,body:body===undefined?undefined:JSON.stringify(body)});
   if(!r.ok) throw 0; return r.json();
