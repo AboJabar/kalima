@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>تحدي الحروف المبعثرة</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--sky:#38bdf8;--deep:#075985;--ink:#0c4a6e;--gold:#f5b82e;--gold2:#ffe08a;--white:#fff}
+*{box-sizing:border-box;margin:0;padding:0;font-family:Tajawal,sans-serif;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;color:var(--ink);background:linear-gradient(160deg,#7dd3fc,#0ea5e9 45%,#075985);background-attachment:fixed;overflow-x:hidden}
+#bg{position:fixed;inset:0;pointer-events:none;z-index:0}
+#bg span{position:absolute;bottom:-60px;color:#fff;opacity:.16;font-weight:900;animation:rise linear infinite}
+@keyframes rise{to{transform:translateY(-115vh) rotate(360deg)}}
+#app{position:relative;z-index:1;max-width:520px;margin:auto;padding:16px;text-align:center}
+body.screen #app{max-width:1200px}
+h1{color:#fff;font-size:clamp(28px,7vw,54px);font-weight:900;text-shadow:0 4px 0 var(--deep);margin:6px 0 14px}
+h1 b{color:var(--gold2)}
+h2{font-size:22px;margin-bottom:10px}
+.logo{display:flex;justify-content:center;gap:8px;margin:18px 0 8px;direction:rtl}
+.logo i{font-style:normal;font-weight:900;font-size:34px;width:58px;height:62px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(#fff3c4,var(--gold));box-shadow:0 6px 0 #b7791f;animation:wob 2.4s ease-in-out infinite}
+@keyframes wob{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg) translateY(-8px)}}
+.card{background:rgba(255,255,255,.96);border-radius:24px;padding:18px;margin:12px 0;border:3px solid var(--gold);box-shadow:0 12px 30px rgba(3,37,65,.3)}
+input,select{width:100%;font-size:19px;padding:14px;border:2px solid var(--sky);border-radius:14px;text-align:center;margin-bottom:10px;background:#fff;color:var(--ink);outline:none}
+button{font-size:19px;font-weight:900;padding:13px 22px;border:0;border-radius:14px;cursor:pointer;background:linear-gradient(var(--gold2),var(--gold));color:#5b3a00;box-shadow:0 5px 0 #b7791f;margin:4px}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 #b7791f}
+button.blue{background:linear-gradient(#7dd3fc,#0ea5e9);color:#fff;box-shadow:0 5px 0 var(--deep)}
+button.red{background:linear-gradient(#fca5a5,#dc2626);color:#fff;box-shadow:0 5px 0 #7f1d1d}
+button.wide{width:100%}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#fff;font-weight:900;font-size:18px}
+.pill{background:rgba(3,37,65,.45);border:2px solid var(--gold);border-radius:30px;padding:6px 16px}
+.bar{height:14px;background:rgba(255,255,255,.35);border-radius:10px;margin:10px 0;overflow:hidden}
+.bar div{height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));border-radius:10px}
+.bar.low div{background:#ef4444}
+.timer{font-size:54px;font-weight:900;color:#fff;text-shadow:0 3px 0 var(--deep);line-height:1.1}
+.q{font-size:clamp(22px,5.5vw,36px);font-weight:900;line-height:1.5}
+.cat{display:inline-block;background:var(--deep);color:var(--gold2);border-radius:20px;padding:3px 14px;font-size:15px;margin-bottom:8px}
+.row{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:12px 0}
+.box,.tile{width:min(58px,12.5vw);height:min(64px,14vw);display:grid;place-items:center;font-size:30px;font-weight:900;border-radius:14px;user-select:none}
+.box{background:rgba(255,255,255,.25);border:3px dashed #fff;color:#fff;cursor:pointer}
+.box.full{background:#fff;color:var(--ink);border:3px solid var(--gold)}
+.tile{background:linear-gradient(#fff,#e0f2fe);border:3px solid var(--sky);box-shadow:0 6px 0 var(--deep);cursor:pointer;animation:pop .3s both}
+.tile.used{visibility:hidden}
+@keyframes pop{from{transform:scale(0) rotate(-90deg)}}
+.shake{animation:shake .45s}
+@keyframes shake{20%,60%{transform:translateX(-12px)}40%,80%{transform:translateX(12px)}}
+.list{list-style:none}
+.list li{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#f0f9ff;border:2px solid #bae6fd;border-radius:14px;padding:9px 14px;margin:6px 0;font-weight:700;font-size:18px}
+.list li:nth-child(1).rank{background:linear-gradient(#fff3c4,var(--gold2));border-color:var(--gold)}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.chip{background:#fff;border:3px solid var(--sky);border-radius:30px;padding:8px 16px;font-weight:900;font-size:19px}
+.chip.done{background:#15803d;color:#fff;border-color:var(--gold);animation:pop .4s}
+.big{font-size:44px;font-weight:900;color:#15803d;animation:pop .5s}
+.cols{display:grid;grid-template-columns:2fr 1fr;gap:18px;align-items:start}
+@media(max-width:800px){.cols{grid-template-columns:1fr}}
+#boxes,#tiles{flex-wrap:nowrap;gap:6px}
+#boxes>*,#tiles>*{flex:1;min-width:0;max-width:58px;height:60px;font-size:clamp(20px,7vw,30px)}
+body.screen .tile{width:84px;height:92px;font-size:46px;cursor:default;animation:wob 2.4s ease-in-out infinite}
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:10px;margin:14px 0}
+.podium div{width:30%;max-width:180px;background:linear-gradient(var(--gold2),var(--gold));border-radius:16px 16px 0 0;padding:10px 4px;font-weight:900;font-size:18px;overflow-wrap:anywhere}
+.podium .p1{height:170px}.podium .p2{height:135px}.podium .p3{height:110px}
+.podium em{display:block;font-style:normal;font-size:38px}
+.conf{position:fixed;top:-20px;width:10px;height:16px;z-index:9;pointer-events:none;animation:fall 3s linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+#err{position:fixed;bottom:0;inset-inline:0;background:#b91c1c;color:#fff;padding:10px;z-index:10;display:none;font-weight:700}
+</style>
+</head>
+<body>
+<div id="bg"></div><div id="app"></div><div id="err"></div>
+<script>
+const DB="https://tahadiy-alabjadiya-default-rtdb.firebaseio.com/mubaathara";
+const ROUND=40000, REVEAL=6000, ROUNDS=10, PTS=[3,2,1];
+
+/* بنك الأسئلة: السؤال|الجواب */
+const BANK={
+"دينية":`ما أول سورة في المصحف؟|الفاتحة
+ما أطول سورة في القرآن؟|البقرة
+من النبي الذي ابتلعه الحوت؟|يونس
+من النبي الذي بنى السفينة؟|نوح
+ما قبلة المسلمين؟|الكعبة
+ما الشهر الذي فرض فيه الصيام؟|رمضان
+من أول مؤذن في الإسلام؟|بلال
+من النبي الذي كلمه الله تكليما؟|موسى
+في أي غار نزل الوحي أول مرة؟|حراء
+ما السورة التي تعدل ثلث القرآن؟|الإخلاص
+من ثاني الخلفاء الراشدين؟|عمر
+ما المدينة التي هاجر إليها النبي ﷺ؟|المدينة
+من الملك الموكل بالوحي؟|جبريل
+ما الركن الخامس من أركان الإسلام؟|الحج
+من أبو البشر؟|آدم
+ما أقصر سورة في القرآن؟|الكوثر`,
+"رياضية":`أكثر الرياضات شعبية في العالم: كرة ...؟|القدم
+رياضة تمارس في المسبح؟|السباحة
+لعبة على رقعة فيها ملك ووزير؟|الشطرنج
+من يحمي المرمى؟|الحارس
+من يدير المباراة داخل الملعب؟|الحكم
+رياضة يسجل فيها بإدخال الكرة في حلقة مرتفعة: كرة ...؟|السلة
+رياضة القفازات والحلبة؟|الملاكمة
+سباق طوله أكثر من أربعين كيلومترا؟|ماراثون
+ركلة من الزاوية تسمى؟|ركنية
+البطاقة التي تطرد اللاعب لونها؟|أحمر
+رياضة يركب فيها المتسابق الحصان؟|الفروسية
+لعبة بمضرب وشبكة وكرة صفراء؟|التنس
+أداة يرمى بها السهم؟|القوس
+الدولة المستضيفة لكأس العالم 2022؟|قطر
+رياضة يابانية للدفاع عن النفس بالإسقاط؟|الجودو
+ما يحصل عليه صاحب المركز الأول؟|ذهبية`,
+"فواكه":`فاكهة صفراء منحنية يحبها القرد؟|الموز
+فاكهة حمراء من الخارج خضراء القشرة وكبيرة؟|البطيخ
+فاكهة النخلة؟|التمر
+فاكهة فيها حبات حمراء كثيرة؟|الرمان
+فاكهة تنمو في عناقيد؟|العنب
+فاكهة حمراء صغيرة بذورها من الخارج؟|الفراولة
+ملكة الفواكه الصيفية ذات النواة الكبيرة؟|المانجو
+فاكهة حمضية لونها اسمها؟|البرتقال
+فاكهة ذكرت في القرآن مع الزيتون؟|التين
+فاكهة استوائية لها تاج وقشر خشن؟|الأناناس
+فاكهة بنية من الخارج خضراء من الداخل؟|الكيوي
+فاكهة صفراء حامضة جدا؟|الليمون
+فاكهة برتقالية صغيرة لها نواة وتجفف؟|المشمش
+فاكهة ذات زغب ناعم على قشرتها؟|الخوخ
+فاكهة حمراء صغيرة لها نواة وعنق طويل؟|الكرز
+فاكهة تشبه الجرس وعنقها رفيع؟|الكمثرى`,
+"طب":`العضو الذي يضخ الدم؟|القلب
+العضو المسؤول عن التنفس؟|الرئة
+مركز التفكير في الإنسان؟|الدماغ
+العضو الذي ينقي الدم ويكوّن البول؟|الكلية
+أكبر عضو في جسم الإنسان؟|الجلد
+الفيتامين الذي تساعد الشمس على تكوينه رمزه؟|دال
+أداة يسمع بها الطبيب دقات القلب؟|السماعة
+أداة تقاس بها الحرارة؟|الترمومتر
+من يصرف الدواء؟|الصيدلي
+الهرمون الذي يخفض سكر الدم؟|الأنسولين
+أكبر غدة في الجسم؟|الكبد
+أين يبدأ هضم الطعام؟|الفم
+عضو الإبصار؟|العين
+أطول عظمة في الجسم هي عظمة ...؟|الفخذ
+السائل الأحمر الذي يجري في العروق؟|الدم
+العضو الذي يهضم الطعام بالأحماض؟|المعدة`,
+"عامة":`عاصمة المملكة العربية السعودية؟|الرياض
+أكبر كوكب في المجموعة الشمسية؟|المشتري
+أقرب كوكب إلى الشمس؟|عطارد
+سفينة الصحراء؟|الجمل
+ملك الغابة؟|الأسد
+أطول حيوان في العالم؟|الزرافة
+أكبر محيط في العالم؟|الهادي
+عاصمة مصر؟|القاهرة
+حشرة تصنع العسل؟|النحلة
+أسرع حيوان بري؟|الفهد
+القارة التي تقع فيها الصين؟|آسيا
+عدد أيام الأسبوع؟|سبعة
+طائر لا يطير ويضع أكبر بيضة؟|النعامة
+الغاز الذي نحتاجه للتنفس؟|الأكسجين
+نجم يمدنا بالضوء والدفء؟|الشمس
+آلة تعرف بها الاتجاهات؟|البوصلة`};
+const CATS=["منوعة",...Object.keys(BANK)];
+const QS={};for(const c in BANK)QS[c]=BANK[c].split("\n").map(l=>l.split("|"));
+
+const $=s=>document.querySelector(s), app=$("#app");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+async function api(path,method="GET",body){
+  try{
+    const r=await fetch(DB+path+".json",{method,body:body===undefined?undefined:JSON.stringify(body),cache:"no-store"});
+    if(!r.ok)throw new Error(r.status);
+    $("#err").style.display="none";return await r.json();
+  }catch(e){
+    $("#err").textContent="تعذر الاتصال بقاعدة البيانات — تأكد من الإنترنت ومن قواعد Firebase";
+    $("#err").style.display="block";throw e;
+  }
+}
+const SV={".sv":"timestamp"};
+let offset=0;
+async function syncTime(){const a=Date.now();const t=await api("/clock","PUT",SV);offset=t-(a+Date.now())/2}
+const now=()=>Date.now()+offset;
+
+let role=null,roomId=null,room=null,rooms={},pid=store.get("pid")||uid(),myName=store.get("name")||"";
+store.set("pid",pid);
+let sig="",letters=[],picked=[],lKey="",busy=false,cele="";
+
+/* النقاط تحسب من ترتيب وقت الإجابة على الخادم */
+function correct(r,n){
+  const a=(r.answers||{})["r"+n]||{},s=(r.starts||{})["r"+n]||0;
+  return Object.entries(a).filter(([,t])=>typeof t==="number"&&t-s<=ROUND+1500).sort((x,y)=>x[1]-y[1]).map(x=>x[0]);
+}
+function board(r){
+  const sc={};for(const id in r.players||{})sc[id]=0;
+  for(let n=0;n<=r.round;n++)correct(r,n).forEach((id,i)=>{if(id in sc)sc[id]+=PTS[i]||0});
+  return Object.entries(sc).map(([id,s])=>({id,s,name:r.players[id].name})).sort((a,b)=>b.s-a.s);
+}
+const rankList=b=>`<ul class="list">${b.map((p,i)=>`<li class="rank"><span>${["🥇","🥈","🥉"][i]||i+1} ${esc(p.name)}</span><span>${p.s}</span></li>`).join("")||"<li>لا يوجد لاعبون بعد</li>"}</ul>`;
+const title=`<h1>تحدي الحروف <b>المبعثرة</b></h1>`;
+const logo=`<div class="logo"><i>ح</i><i>ر</i><i>و</i><i>ف</i></div>`;
+function confetti(){for(let i=0;i<90;i++){const d=document.createElement("div");d.className="conf";d.style.cssText=`left:${Math.random()*100}%;background:${["#f5b82e","#fff","#38bdf8","#ffe08a"][i%4]};animation-delay:${Math.random()}s`;document.body.appendChild(d);setTimeout(()=>d.remove(),4200)}}
+
+function login(){
+  role=null;sig="";document.body.className="";
+  app.innerHTML=logo+title+`<div class="card"><input id="nm" maxlength="18" placeholder="اكتب اسمك الكريم" value="${esc(myName)}"><button class="wide" id="go">دخول 🚀</button></div>`;
+  $("#go").onclick=enter;$("#nm").onkeydown=e=>{if(e.key==="Enter")enter()};
+}
+function enter(){
+  const v=$("#nm").value.trim().replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
+  if(!v)return;sig="";
+  if(v==="1001")role="host";
+  else if(v==="0000"){role="screen";document.body.className="screen"}
+  else{role="player";myName=v;store.set("name",v)}
+  roomId=null;room=null;refresh();
+}
+
+async function createRoom(){
+  const name=$("#rn").value.trim()||"غرفة التحدي",cat=$("#ct").value;
+  const pool=cat==="منوعة"?Object.keys(QS).flatMap(c=>QS[c].map((_,i)=>[c,i])):QS[cat].map((_,i)=>[cat,i]);
+  await api("/rooms/"+uid(),"PUT",{name,cat,state:"lobby",round:0,qs:shuffle(pool).slice(0,ROUNDS),created:SV});
+  sig="";refresh();
+}
+async function startRound(n){
+  await api("/rooms/"+roomId,"PATCH",{state:"play",round:n,["starts/r"+n]:SV,ended:null});
+}
+/* المشرف أو شاشة العرض ينقلان الجولات تلقائيا */
+async function drive(){
+  if(!room||busy||(role!=="host"&&role!=="screen"))return;
+  const r=room,n=r.round;busy=true;
+  try{
+    if(r.state==="play"){
+      const count=Object.keys(r.players||{}).length, done=correct(r,n).length;
+      if(now()-r.starts["r"+n]>=ROUND+800||(count&&done>=count))
+        await api("/rooms/"+roomId,"PATCH",{state:"reveal",ended:SV});
+    }else if(r.state==="reveal"&&now()-r.ended>=REVEAL){
+      if(n+1<r.qs.length)await startRound(n+1);else await api("/rooms/"+roomId,"PATCH",{state:"end"});
+    }
+  }finally{busy=false}
+}
+
+async function refresh(){
+  if(!role)return;
+  const id=roomId;
+  try{
+    if(id){const r=await api("/rooms/"+id);if(id!==roomId)return;if(!r){roomId=null;room=null;sig="";return refresh()}room=r}
+    else rooms=await api("/rooms")||{};
+  }catch(e){return}
+  render();drive().catch(()=>{});
+}
+
+function roomList(){
+  const e=Object.entries(rooms).sort((a,b)=>b[1].created-a[1].created);
+  return `<ul class="list">${e.map(([id,r])=>`<li><span>${esc(r.name)} <small>(${esc(r.cat)}) — ${Object.keys(r.players||{}).length} لاعب</small></span><span><button class="blue" data-open="${id}">دخول</button>${role==="host"?`<button class="red" data-del="${id}">حذف</button>`:""}</span></li>`).join("")||"<li>لا توجد غرف بعد…</li>"}</ul>`;
+}
+function bindList(){
+  app.querySelectorAll("[data-open]").forEach(b=>b.onclick=async()=>{
+    const id=b.dataset.open;
+    if(role==="player")await api(`/rooms/${id}/players/${pid}`,"PUT",{name:myName});
+    roomId=id;sig="";store.set("room",id);refresh();
+  });
+  app.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
+    if(confirm("حذف الغرفة نهائيا؟")){await api("/rooms/"+b.dataset.del,"DELETE");sig="";refresh()}
+  });
+}
+const back=()=>`<button class="blue" id="back">↩ رجوع</button>`;
+function bindBack(){const b=$("#back");if(b)b.onclick=()=>{if(roomId){roomId=null;room=null}else return login();sig="";refresh()}}
+
+function render(){
+  if(!roomId){
+    const s=JSON.stringify([role,rooms]);if(s===sig)return;sig=s;
+    const keep=$("#rn")?[$("#rn").value,$("#ct").value]:null;
+    app.innerHTML=logo+title+(role==="host"?`<div class="card"><h2>👑 إنشاء غرفة</h2><input id="rn" placeholder="اسم الغرفة"><select id="ct">${CATS.map(c=>`<option>${c}</option>`).join("")}</select><button class="wide" id="mk">➕ إنشاء</button></div>`:"")+`<div class="card"><h2>الغرف المتاحة</h2>${roomList()}</div>`+back();
+    if(keep){$("#rn").value=keep[0];$("#ct").value=keep[1]}
+    if(role==="host")$("#mk").onclick=createRoom;
+    bindList();bindBack();return;
+  }
+  const r=room,n=r.round,win=r.state==="play"||r.state==="reveal"?correct(r,n):[],b=board(r);
+  const s=JSON.stringify([role,r.state,n,win,b]);
+  if(s===sig){tick();return}sig=s;
+  const head=`<div class="top"><span class="pill">${esc(r.name)}</span><span class="pill">${r.state==="lobby"?"بانتظار البدء":r.state==="end"?"النتائج":`الجولة ${n+1} من ${r.qs.length}`}</span></div>`;
+  if(r.state==="lobby"){
+    app.innerHTML=head+logo+title+`<div class="card"><h2>اللاعبون (${b.length})</h2><div class="chips">${b.map(p=>`<span class="chip">${esc(p.name)}</span>`).join("")||"بانتظار انضمام اللاعبين…"}</div></div>`+
+      (role==="host"?`<button class="wide" id="start" ${b.length?"":"disabled style='opacity:.5'"}>▶ ابدأ التحدي</button>`:role==="player"?`<div class="card big">استعد! 🔥</div>`:"")+back();
+    if(role==="host")$("#start").onclick=()=>startRound(0).then(refresh);
+    return bindBack();
+  }
+  if(r.state==="end"){
+    const p=i=>b[i]?`<div class="p${i+1}"><em>${["🏆","🥈","🥉"][i]}</em>${esc(b[i].name)}<br>${b[i].s}</div>`:"";
+    app.innerHTML=head+`<h1>🎉 <b>الفائزون</b> 🎉</h1><div class="podium">${p(1)}${p(0)}${p(2)}</div><div class="card"><h2>الترتيب النهائي</h2>${rankList(b)}</div>`+back();
+    if(cele!==roomId){cele=roomId;confetti()}
+    return bindBack();
+  }
+  const [cat,qi]=r.qs[n],[q,ans]=QS[cat][qi],key=roomId+":"+n;
+  if(key!==lKey){
+    lKey=key;picked=[];
+    do{letters=shuffle([...ans])}while(letters.join("")===ans&&new Set(letters).size>1);
+  }
+  const clock=`<div class="timer" id="tm"></div><div class="bar" id="bar"><div></div></div>`;
+  const question=`<div class="card"><span class="cat">${cat}</span><div class="q">${q}</div></div>`;
+  const answer=`<div class="card"><h2>الإجابة الصحيحة</h2><div class="row">${[...ans].map(c=>`<div class="box full">${c}</div>`).join("")}</div></div>`;
+  if(role==="player"){
+    const me=b.find(p=>p.id===pid)||{s:0},rank=win.indexOf(pid);
+    let body;
+    if(r.state==="reveal")body=answer+`<div class="card"><div class="big">${rank>=0&&rank<3?`+${PTS[rank]} نقاط 🌟`:rank>=0?"إجابة صحيحة 👏":"حظا أوفر 💪"}</div></div>`;
+    else if(rank>=0)body=`<div class="card"><div class="big">أحسنت! ✅</div><h2>ترتيبك: ${rank+1}${rank<3?` — ${PTS[rank]} نقاط`:""}</h2></div>`;
+    else body=`<div class="row" id="boxes"></div><div class="row" id="tiles"></div><button class="blue" id="clr">مسح ✖</button>`;
+    app.innerHTML=head+`<div class="top" style="margin-top:8px"><span class="pill">${esc(myName)}</span><span class="pill">⭐ ${me.s}</span></div>`+clock+question+body;
+    if($("#boxes")){drawLetters(ans,n);$("#clr").onclick=()=>{picked=[];drawLetters(ans,n)}}
+  }else{
+    const main=question+(r.state==="reveal"?answer:`<div class="row">${letters.map((c,i)=>`<div class="tile" style="animation-delay:-${i*.35}s">${c}</div>`).join("")}</div>`)+
+      `<div class="card"><div class="chips">${b.map(p=>{const k=win.indexOf(p.id);return `<span class="chip ${k>=0?"done":""}">${k>=0?`${k+1}. `:""}${esc(p.name)}</span>`}).join("")}</div></div>`;
+    app.innerHTML=head+clock+`<div class="cols"><div>${main}</div><div class="card"><h2>🏅 المتصدرون</h2>${rankList(b.slice(0,5))}</div></div>`+(role==="host"?back():"");
+    bindBack();
+  }
+  tick();
+}
+function drawLetters(ans,n){
+  const B=$("#boxes"),T=$("#tiles");
+  B.innerHTML=[...ans].map((_,i)=>`<div class="box ${picked[i]!==undefined?"full":""}" data-b="${i}">${picked[i]!==undefined?letters[picked[i]]:""}</div>`).join("");
+  T.innerHTML=letters.map((c,i)=>`<div class="tile ${picked.includes(i)?"used":""}" data-t="${i}">${c}</div>`).join("");
+  B.querySelectorAll("[data-b]").forEach(x=>x.onclick=()=>{picked.splice(+x.dataset.b,1);drawLetters(ans,n)});
+  T.querySelectorAll("[data-t]").forEach(x=>x.onclick=async()=>{
+    if(picked.length>=letters.length||left()<=0)return;
+    picked.push(+x.dataset.t);drawLetters(ans,n);
+    if(picked.length<letters.length)return;
+    if(picked.map(i=>letters[i]).join("")===ans){
+      try{await api(`/rooms/${roomId}/answers/r${n}/${pid}`,"PUT",SV);confetti();refresh()}
+      catch(e){picked=[];drawLetters(ans,n)}
+    }else{
+      B.classList.add("shake");navigator.vibrate&&navigator.vibrate(150);
+      setTimeout(()=>{B.classList.remove("shake");picked=[];if($("#boxes")===B)drawLetters(ans,n)},500);
+    }
+  });
+}
+const left=()=>room&&room.state==="play"?Math.max(0,ROUND-(now()-room.starts["r"+room.round])):0;
+function tick(){
+  const t=$("#tm");if(!t)return;
+  const ms=left();t.textContent=Math.min(40,Math.ceil(ms/1000));
+  const bar=$("#bar");bar.firstChild.style.width=Math.min(100,ms/ROUND*100)+"%";bar.classList.toggle("low",ms<10000);
+}
+
+for(let i=0;i<22;i++){const s=document.createElement("span");s.textContent="أبتجحدرسصطعفقكلمنهوي"[Math.random()*20|0];s.style.cssText=`left:${Math.random()*100}%;font-size:${20+Math.random()*40}px;animation-duration:${10+Math.random()*16}s;animation-delay:-${Math.random()*20}s`;$("#bg").appendChild(s)}
+setInterval(tick,200);
+(async function loop(){await refresh();setTimeout(loop,1000)})();
+syncTime().catch(()=>{});
+login();
+</script>
+</body>
+</html>
